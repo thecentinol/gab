@@ -24,6 +24,8 @@ func (s *server) run() {
 		switch cmd.id {
 		case CMD_ROOMS:
 			s.getRooms(cmd.client)
+		case CMD_MEMBERS:
+			s.getRoomMembers(cmd.client, cmd.client.room)
 		case CMD_JOIN:
 			s.joinRoom(cmd.client, cmd.args)
 		case CMD_NICKNAME:
@@ -63,6 +65,23 @@ func (s *server) getRooms(c *client) {
 	}
 
 	c.sendMsg(fmt.Sprintf("available rooms: %s", strings.Join(rooms, ", ")))
+}
+
+func (s *server) getRoomMembers(c *client, room *room) {
+	if room == nil {
+		c.sendMsg("no members in this room")
+		return
+	} else if len(room.members) == 1 {
+		c.sendMsg("its just you in here, all alone and no one to see")
+	}
+
+	members := make([]string, 0, len(room.members))
+	for addr, member := range room.members {
+		if member.conn != c.conn {
+			members = append(members, addr.String())
+		}
+	}
+	c.sendMsg("members:\n" + strings.Join(members, "\n "))
 }
 
 func (s *server) joinRoom(c *client, args []string) {

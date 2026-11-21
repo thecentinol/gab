@@ -4,6 +4,7 @@ type cmdID int
 
 const (
 	CMD_ROOMS = iota
+	CMD_MEMBERS
 	CMD_JOIN
 	CMD_NICKNAME
 	CMD_MSG

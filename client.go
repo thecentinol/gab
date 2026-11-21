@@ -38,6 +38,12 @@ func (c *client) readInput() {
 				client: c,
 				args:   args,
 			}
+		case "/members":
+			c.commands <- command{
+				id:     CMD_MEMBERS,
+				client: c,
+				args:   args,
+			}
 		case "/join":
 			c.commands <- command{
 				id:     CMD_JOIN,
