@@ -1,0 +1,133 @@
+package main
+
+import (
+	"fmt"
+	"log"
+	"net"
+	"strings"
+)
+
+type server struct {
+	rooms    map[string]*room
+	commands chan command
+}
+
+func newServer() *server {
+	return &server{
+		rooms:    make(map[string]*room),
+		commands: make(chan command),
+	}
+}
+
+func (s *server) run() {
+	for cmd := range s.commands {
+		switch cmd.id {
+		case CMD_ROOMS:
+			s.getRooms(cmd.client)
+		case CMD_JOIN:
+			s.joinRoom(cmd.client, cmd.args)
+		case CMD_NICKNAME:
+			s.setNickname(cmd.client, cmd.args)
+		case CMD_MSG:
+			s.sendMsg(cmd.client, cmd.args)
+		case CMD_LEAVE:
+			s.leaveRoom(cmd.client, cmd.client.room)
+		case CMD_QUIT:
+			s.quit(cmd.client, cmd.args)
+		}
+	}
+}
+
+func (s *server) newClient(conn net.Conn) {
+	log.Printf("new client has connected: %s", conn.RemoteAddr().String())
+
+	c := &client{
+		conn:     conn,
+		nickname: "anonymous",
+		commands: s.commands,
+	}
+
+	c.readInput()
+}
+
+func (s *server) getRooms(c *client) {
+	if len(s.rooms) == 0 {
+		c.sendMsg("no rooms available, create one: /join <room_name>")
+		return
+	}
+
+	var rooms []string
+
+	for name := range s.rooms {
+		rooms = append(rooms, name)
+	}
+
+	c.sendMsg(fmt.Sprintf("available rooms: %s", strings.Join(rooms, ", ")))
+}
+
+func (s *server) joinRoom(c *client, args []string) {
+	if c.room != nil {
+		c.sendMsg(fmt.Sprintf("you're already in %s", c.room.name))
+		return
+	}
+
+	roomName := args[1]
+
+	r, ok := s.rooms[roomName]
+	if !ok {
+		// NOTE: move this to a separate createRoom() method if more logic is added
+		r = &room{
+			name:    roomName,
+			members: make(map[net.Addr]*client),
+		}
+
+		s.rooms[roomName] = r
+	}
+
+	r.members[c.conn.RemoteAddr()] = c
+
+	// set the clients room to the current one
+	c.room = r
+
+	// notify members that there's a new member
+	r.broadcast(c, fmt.Sprintf("%s has joined the room", c.nickname))
+	// welcome new member
+	c.sendMsg(fmt.Sprintf("welcome to %s", r.name))
+}
+
+func (s *server) setNickname(c *client, args []string) {
+	if len(args) < 2 {
+		c.sendErr(fmt.Errorf("please specify a nickname"))
+		return
+	}
+
+	c.nickname = args[1]
+	c.sendMsg(fmt.Sprintf("nickname set to: %s", c.nickname))
+}
+
+func (s *server) sendMsg(c *client, args []string) {
+	if c.room == nil {
+		c.sendMsg("join a room to send messages: /join <room_name>")
+		return
+	}
+
+	c.room.broadcast(c, c.nickname+": "+strings.Join(args[1:], " "))
+}
+
+// leaveRoom removes the user from their current room
+func (s *server) leaveRoom(c *client, room *room) {
+	if c.conn != nil && room != nil {
+		delete(c.room.members, c.conn.RemoteAddr())
+
+		// notify other members that the current member has left the room
+		c.room.broadcast(c, fmt.Sprintf("%s has left the room", c.nickname))
+	}
+}
+
+func (s *server) quit(c *client, args []string) {
+	log.Printf("client has disconnected: %s", c.conn.RemoteAddr().String())
+	s.leaveRoom(c, c.room)
+	if err := c.conn.Close(); err != nil {
+		c.sendErr(fmt.Errorf("failed to close connection: %s", err.Error()))
+	}
+}

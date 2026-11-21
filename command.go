@@ -1,0 +1,18 @@
+package main
+
+type cmdID int
+
+const (
+	CMD_ROOMS = iota
+	CMD_JOIN
+	CMD_NICKNAME
+	CMD_MSG
+	CMD_LEAVE
+	CMD_QUIT
+)
+
+type command struct {
+	id     cmdID
+	client *client
+	args   []string
+}
