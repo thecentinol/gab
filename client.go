@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"log"
 	"net"
 	"strings"
 )
@@ -85,9 +86,21 @@ func (c *client) readInput() {
 }
 
 func (c *client) sendErr(err error) {
-	c.conn.Write([]byte("ERROR: " + err.Error() + "\n"))
+	_, errW := c.conn.Write([]byte("ERROR: " + err.Error() + "\n"))
+	if errW != nil {
+		log.Printf(
+			"connection %s failed to send error: %s", c.conn.RemoteAddr().String(),
+			errW.Error(),
+		)
+	}
 }
 
 func (c *client) sendMsg(msg string) {
-	c.conn.Write([]byte("> " + msg + "\n"))
+	_, err := c.conn.Write([]byte("> " + msg + "\n"))
+	if err != nil {
+		log.Printf(
+			"connection %s failed to send message: %s", c.conn.RemoteAddr().String(),
+			err.Error(),
+		)
+	}
 }

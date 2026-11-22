@@ -38,7 +38,7 @@ func (s *server) run() {
 		case CMD_HELP:
 			s.printHelp(cmd.client)
 		case CMD_QUIT:
-			s.quit(cmd.client, cmd.args)
+			s.quit(cmd.client)
 		}
 	}
 }
@@ -167,7 +167,7 @@ func (s *server) printHelp(c *client) {
 	c.sendMsg(strings.TrimSuffix(builder.String(), "\n"))
 }
 
-func (s *server) quit(c *client, args []string) {
+func (s *server) quit(c *client) {
 	log.Printf("client has disconnected: %s", c.conn.RemoteAddr().String())
 	s.leaveRoom(c, c.room)
 	if err := c.conn.Close(); err != nil {
