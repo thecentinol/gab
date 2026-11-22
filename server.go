@@ -5,6 +5,7 @@ import (
 	"log"
 	"net"
 	"strings"
+	"text/tabwriter"
 )
 
 type server struct {
@@ -34,6 +35,8 @@ func (s *server) run() {
 			s.sendMsg(cmd.client, cmd.args)
 		case CMD_LEAVE:
 			s.leaveRoom(cmd.client, cmd.client.room)
+		case CMD_HELP:
+			s.printHelp(cmd.client)
 		case CMD_QUIT:
 			s.quit(cmd.client, cmd.args)
 		}
@@ -141,6 +144,27 @@ func (s *server) leaveRoom(c *client, room *room) {
 		// notify other members that the current member has left the room
 		c.room.broadcast(c, fmt.Sprintf("%s has left the room", c.nickname))
 	}
+}
+
+func (s *server) printHelp(c *client) {
+	var builder strings.Builder
+	tw := tabwriter.NewWriter(&builder, 0, 0, 2, ' ', 0)
+
+	fmt.Fprintf(tw, "%s\n", "available commands:")
+	fmt.Fprintf(tw, "%s\t%s\n", "/rooms", "show available rooms")
+	fmt.Fprintf(tw, "%s\t%s\n", "/members", "show all members in your room, exclusing you")
+	fmt.Fprintf(tw, "%s\t%s\n", "/join <room_name>", "join a room, or create one if it doesnt exist")
+	fmt.Fprintf(tw, "%s\t%s\n", "/nickname <nickname>", "set your nickname")
+	fmt.Fprintf(tw, "%s\t%s\n", "/msg <message>", "send a msg")
+	fmt.Fprintf(tw, "%s\t%s\n", "/leave", "leave the room")
+	fmt.Fprintf(tw, "%s\t%s\n", "/help", "print this text")
+	fmt.Fprintf(tw, "%s\t%s\n", "/quit", "take a guess what this is for")
+
+	if err := tw.Flush(); err != nil {
+		c.sendErr(fmt.Errorf("failed to print help: %s", err.Error()))
+	}
+
+	c.sendMsg(strings.TrimSuffix(builder.String(), "\n"))
 }
 
 func (s *server) quit(c *client, args []string) {

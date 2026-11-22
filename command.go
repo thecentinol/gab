@@ -9,6 +9,7 @@ const (
 	CMD_NICKNAME
 	CMD_MSG
 	CMD_LEAVE
+	CMD_HELP
 	CMD_QUIT
 )
 

@@ -24,9 +24,7 @@ func (c *client) readInput() {
 
 		args := strings.Split(msg, " ")
 		for i := range args {
-			if strings.HasSuffix(args[i], "\n") {
-				args[i] = strings.TrimSuffix(args[i], "\n")
-			}
+			args[i] = strings.TrimSuffix(args[i], "\n")
 		}
 
 		cmd := strings.TrimSpace(args[0])
@@ -65,6 +63,12 @@ func (c *client) readInput() {
 		case "/leave":
 			c.commands <- command{
 				id:     CMD_LEAVE,
+				client: c,
+				args:   args,
+			}
+		case "/help":
+			c.commands <- command{
+				id:     CMD_HELP,
 				client: c,
 				args:   args,
 			}
