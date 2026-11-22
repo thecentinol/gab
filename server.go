@@ -88,6 +88,10 @@ func (s *server) getRoomMembers(c *client, room *room) {
 }
 
 func (s *server) joinRoom(c *client, args []string) {
+	if len(args) < 2 {
+		c.sendErr(fmt.Errorf("usage: /join <room_name>"))
+		return
+	}
 	roomName := args[1]
 
 	if c.room != nil {
