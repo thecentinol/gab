@@ -88,12 +88,15 @@ func (s *server) getRoomMembers(c *client, room *room) {
 }
 
 func (s *server) joinRoom(c *client, args []string) {
-	if c.room != nil {
-		c.sendMsg(fmt.Sprintf("you're already in %s", c.room.name))
-		return
-	}
-
 	roomName := args[1]
+
+	if c.room != nil {
+		if c.room.name == roomName {
+			c.sendMsg(fmt.Sprintf("you're already in %s", roomName))
+			return
+		}
+		s.leaveRoom(c, c.room)
+	}
 
 	r, ok := s.rooms[roomName]
 	if !ok {
