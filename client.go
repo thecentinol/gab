@@ -2,10 +2,12 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"log"
 	"net"
 	"strings"
+	"syscall"
 )
 
 type client struct {
@@ -78,7 +80,8 @@ func (c *client) sendErr(err error) {
 
 func (c *client) sendMsg(msg string) {
 	_, err := c.conn.Write([]byte("> " + msg + "\n"))
-	if err != nil {
+	if err != nil &&
+		!errors.Is(err, syscall.EPIPE) {
 		log.Printf(
 			"connection %s failed to send message: %s", c.conn.RemoteAddr().String(),
 			err.Error(),
