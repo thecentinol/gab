@@ -9,12 +9,14 @@ import (
 )
 
 type server struct {
+	clients  map[*client]struct{}
 	rooms    map[string]*room
 	commands chan command
 }
 
 func newServer() *server {
 	return &server{
+		clients:  make(map[*client]struct{}),
 		rooms:    make(map[string]*room),
 		commands: make(chan command),
 	}
@@ -51,6 +53,8 @@ func (s *server) newClient(conn net.Conn) {
 		nickname: "anonymous",
 		commands: s.commands,
 	}
+
+	s.clients[c] = struct{}{}
 
 	c.readInput()
 }
