@@ -154,12 +154,19 @@ func (s *server) sendMsg(c *client, args []string) {
 
 // leaveRoom removes the user from their current room
 func (s *server) leaveRoom(c *client, room *room) {
-	if c.conn != nil && room != nil {
-		delete(room.members, c.conn.RemoteAddr())
-
-		// notify other members that the current member has left the room
-		c.room.broadcast(c, fmt.Sprintf("%s has left the room", c.nickname))
+	if room == nil {
+		return
 	}
+
+	delete(room.members, c.conn.RemoteAddr())
+
+	if len(room.members) == 0 {
+		delete(s.rooms, room.name)
+		return
+	}
+
+	// notify other members that the current member has left the room
+	c.room.broadcast(c, fmt.Sprintf("%s has left the room", c.nickname))
 }
 
 func (s *server) printHelp(c *client) {
