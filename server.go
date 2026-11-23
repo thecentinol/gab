@@ -150,7 +150,7 @@ func (s *server) sendMsg(c *client, args []string) {
 // leaveRoom removes the user from their current room
 func (s *server) leaveRoom(c *client, room *room) {
 	if c.conn != nil && room != nil {
-		delete(c.room.members, c.conn.RemoteAddr())
+		delete(room.members, c.conn.RemoteAddr())
 
 		// notify other members that the current member has left the room
 		c.room.broadcast(c, fmt.Sprintf("%s has left the room", c.nickname))
@@ -179,9 +179,25 @@ func (s *server) printHelp(c *client) {
 }
 
 func (s *server) quit(c *client) {
+	if _, ok := s.clients[c]; !ok {
+		return // already quit
+	}
+	delete(s.clients, c)
+
 	log.Printf("client has disconnected: %s", c.conn.RemoteAddr().String())
-	s.leaveRoom(c, c.room)
+
+	if c.room != nil {
+		s.leaveRoom(c, c.room)
+	}
+
 	if err := c.conn.Close(); err != nil {
 		c.sendErr(fmt.Errorf("failed to close connection: %s", err.Error()))
+	}
+}
+
+func (s *server) shutdown() {
+	for c := range s.clients {
+		c.sendMsg("server shutting down...")
+		s.quit(c)
 	}
 }
