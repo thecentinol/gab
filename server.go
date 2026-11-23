@@ -5,10 +5,12 @@ import (
 	"log"
 	"net"
 	"strings"
+	"sync"
 	"text/tabwriter"
 )
 
 type server struct {
+	mu       sync.Mutex
 	clients  map[*client]struct{}
 	rooms    map[string]*room
 	commands chan command
@@ -16,6 +18,7 @@ type server struct {
 
 func newServer() *server {
 	return &server{
+		mu:       sync.Mutex{},
 		clients:  make(map[*client]struct{}),
 		rooms:    make(map[string]*room),
 		commands: make(chan command),
@@ -54,7 +57,9 @@ func (s *server) newClient(conn net.Conn) {
 		commands: s.commands,
 	}
 
+	s.mu.Lock()
 	s.clients[c] = struct{}{}
+	s.mu.Unlock()
 
 	c.readInput()
 }
@@ -179,10 +184,14 @@ func (s *server) printHelp(c *client) {
 }
 
 func (s *server) quit(c *client) {
-	if _, ok := s.clients[c]; !ok {
+	s.mu.Lock()
+	_, ok := s.clients[c]
+	delete(s.clients, c)
+	s.mu.Unlock()
+
+	if !ok {
 		return // already quit
 	}
-	delete(s.clients, c)
 
 	log.Printf("client has disconnected: %s", c.conn.RemoteAddr().String())
 
@@ -196,8 +205,10 @@ func (s *server) quit(c *client) {
 }
 
 func (s *server) shutdown() {
+	s.mu.Lock()
 	for c := range s.clients {
 		c.sendMsg("server shutting down...")
 		s.quit(c)
 	}
+	s.mu.Unlock()
 }
