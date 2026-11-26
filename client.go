@@ -17,6 +17,10 @@ type client struct {
 	commands chan<- command
 }
 
+const maxLineLen = 1024
+
+var errLineTooLong = errors.New("line too long")
+
 func (c *client) readInput() {
 	reader := bufio.NewReader(c.conn)
 
@@ -25,8 +29,12 @@ func (c *client) readInput() {
 	}()
 
 	for {
-		msg, err := reader.ReadString('\n')
+		msg, err := readLineLimited(reader)
 		if err != nil {
+			if errors.Is(err, errLineTooLong) {
+				c.sendErr(errLineTooLong)
+				continue
+			}
 			return
 		}
 
@@ -64,6 +72,37 @@ func (c *client) readInput() {
 
 		default:
 			c.sendErr(fmt.Errorf("unknown command: %s", cmd))
+		}
+	}
+}
+
+// readLineLimited checks if a line's length exceeds [maxLineLen]
+// and returns an [errLineTooLong] error if that's the case
+func readLineLimited(r *bufio.Reader) (string, error) {
+	var buf strings.Builder
+	tooLong := false
+
+	for {
+		frag, err := r.ReadSlice('\n')
+		if err != nil && !errors.Is(err, bufio.ErrBufferFull) {
+			return "", err
+		}
+
+		if !tooLong {
+			if buf.Len()+len(frag) > maxLineLen {
+				tooLong = true
+				buf.Reset()
+			} else {
+				buf.Write(frag) //nolint:revive
+			}
+		}
+
+		if err == nil {
+			if tooLong {
+				return "", errLineTooLong
+			}
+
+			return buf.String(), nil
 		}
 	}
 }

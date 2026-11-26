@@ -11,7 +11,7 @@ import (
 )
 
 func TestLoad(t *testing.T) {
-	const total, concurrency = 10000, 100
+	const total, concurrency = 10_000, 100
 
 	srv, addr := startTestServer(t)
 	time.Sleep(100 * time.Millisecond)
