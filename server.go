@@ -101,7 +101,7 @@ func (s *server) joinRoom(c *client, args []string) {
 		c.sendErr(fmt.Errorf("usage: /join <room_name>"))
 		return
 	}
-	roomName := args[1]
+	roomName := strings.ToLower(args[1])
 
 	if c.room != nil {
 		if c.room.name == roomName {
