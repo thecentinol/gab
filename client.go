@@ -29,7 +29,7 @@ func (c *client) readInput() {
 	}()
 
 	for {
-		msg, err := readLineLimited(reader)
+		cmd, args, err := readLineLimited(reader)
 		if err != nil {
 			if errors.Is(err, errLineTooLong) {
 				c.sendErr(errLineTooLong)
@@ -37,13 +37,6 @@ func (c *client) readInput() {
 			}
 			return
 		}
-
-		args := strings.Split(msg, " ")
-		for i := range args {
-			args[i] = strings.TrimSuffix(args[i], "\n")
-		}
-
-		cmd := strings.TrimSpace(args[0])
 
 		switch cmd {
 		case "/rooms":
@@ -76,33 +69,38 @@ func (c *client) readInput() {
 	}
 }
 
-// readLineLimited checks if a line's length exceeds [maxLineLen]
-// and returns an [errLineTooLong] error if that's the case
-func readLineLimited(r *bufio.Reader) (string, error) {
+// readLineLimited returns [errLineTooLong] if args length exceeds [maxLineLen].
+// Otherwise the cmd and args are returned
+func readLineLimited(r *bufio.Reader) (cmd string, args []string, err error) {
 	var buf strings.Builder
 	tooLong := false
 
 	for {
-		frag, err := r.ReadSlice('\n')
+		input, err := r.ReadString('\n')
 		if err != nil && !errors.Is(err, bufio.ErrBufferFull) {
-			return "", err
+			return "", nil, err
 		}
 
+		args := strings.Split(input, " ")
+		args[len(args)-1] = strings.TrimSuffix(string(args[len(args)-1]), "\n")
+
 		if !tooLong {
-			if buf.Len()+len(frag) > maxLineLen {
+			if buf.Len()+len(args[1]) > maxLineLen {
 				tooLong = true
 				buf.Reset()
 			} else {
-				buf.Write(frag) //nolint:revive
+				buf.Write([]byte(input)) //nolint:revive
 			}
 		}
 
 		if err == nil {
 			if tooLong {
-				return "", errLineTooLong
+				return "", nil, errLineTooLong
 			}
 
-			return buf.String(), nil
+			cmd := strings.TrimSpace(args[0])
+
+			return cmd, args, nil
 		}
 	}
 }
