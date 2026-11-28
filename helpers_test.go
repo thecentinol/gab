@@ -21,7 +21,13 @@ func startTestServer(t *testing.T) (*server, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { ln.Close() })
+	t.Cleanup(
+		func() {
+			if err := ln.Close(); err != nil {
+				t.Errorf("failed to close listener: %v", err)
+			}
+		},
+	)
 
 	go func() {
 		for {
@@ -53,7 +59,11 @@ func runClient(addr string, i int) error {
 		send("/join %s", room)
 		send("/msg hello")
 		send("/quit")
-		conn.SetReadDeadline(time.Now().Add(3 * time.Second))
+
+		if err := conn.SetReadDeadline(time.Now().Add(3 * time.Second)); err != nil {
+			return fmt.Errorf("failed to SetReadDeadline in runClient: %w", err)
+		}
+
 		if _, err := io.Copy(io.Discard, conn); err != nil {
 			return fmt.Errorf("server did not close the connection after /quit: %w", err)
 		}
@@ -75,7 +85,9 @@ func waitForGoroutines(t *testing.T, want int, timeout time.Duration) {
 	deadline := time.Now().Add(timeout)
 	for runtime.NumGoroutine() > want {
 		if time.Now().After(deadline) {
-			pprof.Lookup("goroutine").WriteTo(os.Stderr, 1) // identical stacks grouped with counts
+			if err := pprof.Lookup("goroutine").WriteTo(os.Stderr, 1); err != nil {
+				t.Errorf("failed to get goroutine profile: %v", err)
+			} // identical stacks grouped with counts
 			t.Fatalf("goroutine leak: have %d, want <= %d", runtime.NumGoroutine(), want)
 		}
 		time.Sleep(50 * time.Millisecond)

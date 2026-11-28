@@ -20,7 +20,7 @@ func TestLoad(t *testing.T) {
 
 	sem := make(chan struct{}, concurrency)
 	var wg sync.WaitGroup
-	for i := 0; i < total; i++ {
+	for i := range total {
 		sem <- struct{}{}
 		wg.Add(1)
 		go func(i int) {
@@ -44,12 +44,15 @@ func TestLoad(t *testing.T) {
 	defer conn.Close() // covers early failures, a second Close() is fine
 
 	fmt.Fprint(conn, "/rooms\n")
-	conn.SetReadDeadline(time.Now().Add(500 * time.Millisecond))
+	if err := conn.SetReadDeadline(time.Now().Add(500 * time.Millisecond)); err != nil {
+		t.Errorf("failed to SetReadDeadline in TestLoad: %v", err)
+	}
+
 	var got strings.Builder
 	buf := make([]byte, 4096)
 	for {
 		n, err := conn.Read(buf)
-		got.Write(buf[:n])
+		got.Write(buf[:n]) //nolint:revive // Write always returns a nil error
 		if err != nil {
 			break
 		}
@@ -58,7 +61,9 @@ func TestLoad(t *testing.T) {
 		t.Errorf("rooms leaked after all clients left: %q", got.String())
 	}
 
-	conn.Close()
+	if err := conn.Close(); err != nil {
+		t.Errorf("failed to close connection: %v", err)
+	}
 
 	deadline := time.Now().Add(2 * time.Second)
 	for {
