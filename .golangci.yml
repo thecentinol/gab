@@ -51,6 +51,7 @@ linters:
         - name: range
         - name: unhandled-error
           arguments:
+            - "fmt.Fprint"
             - "fmt.Fprintf"
             - "fmt.Fprintln"
         - name: var-declaration
