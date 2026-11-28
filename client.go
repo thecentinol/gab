@@ -85,7 +85,7 @@ func readLineLimited(r *bufio.Reader) (cmd string, args []string, err error) {
 		args[len(args)-1] = strings.TrimSuffix(string(args[len(args)-1]), "\n")
 
 		if !tooLong {
-			if buf.Len()+len(args[1]) > maxArgsLen {
+			if len(args) > 1 && buf.Len()+len(args[1]) > maxArgsLen {
 				tooLong = true
 				buf.Reset()
 			} else {
