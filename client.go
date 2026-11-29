@@ -29,7 +29,7 @@ func (c *client) readInput() {
 	}()
 
 	for {
-		cmd, args, err := readLineLimited(reader)
+		cmd, args, err := readInputLimited(reader)
 		if err != nil {
 			if errors.Is(err, errLineTooLong) {
 				c.sendErr(errLineTooLong)
@@ -69,9 +69,9 @@ func (c *client) readInput() {
 	}
 }
 
-// readLineLimited returns [errLineTooLong] if args length exceeds [maxArgsLen].
+// readInputLimited returns [errLineTooLong] if args length exceeds [maxArgsLen].
 // Otherwise the cmd and args are returned
-func readLineLimited(r *bufio.Reader) (string, []string, error) {
+func readInputLimited(r *bufio.Reader) (string, []string, error) {
 	var buf strings.Builder
 	tooLong := false
 
