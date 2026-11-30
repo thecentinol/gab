@@ -125,7 +125,7 @@ func (c *client) notify(text string) {
 }
 
 func (c *client) sendErr(err error) {
-	_, errW := c.conn.Write([]byte("ERROR: " + err.Error() + "\n"))
+	_, errW := c.conn.Write([]byte(" ERROR: " + err.Error() + "\n"))
 	if errW != nil {
 		log.Printf(
 			"connection %s failed to send error: %s", c.conn.RemoteAddr().String(),
