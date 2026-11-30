@@ -114,6 +114,16 @@ func readInputLimited(r *bufio.Reader) (string, []string, error) {
 	}
 }
 
+func (c *client) notify(text string) {
+	_, err := c.conn.Write([]byte("  " + text + "\n"))
+	if err != nil && !errors.Is(err, syscall.EPIPE) {
+		log.Printf(
+			"failed to send notification to connection %s: %s",
+			c.conn.RemoteAddr().String(), err.Error(),
+		)
+	}
+}
+
 func (c *client) sendErr(err error) {
 	_, errW := c.conn.Write([]byte("ERROR: " + err.Error() + "\n"))
 	if errW != nil {
