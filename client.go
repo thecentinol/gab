@@ -8,6 +8,8 @@ import (
 	"net"
 	"strings"
 	"syscall"
+
+	"github.com/fatih/color"
 )
 
 type client struct {
@@ -125,7 +127,7 @@ func (c *client) notify(text string) {
 }
 
 func (c *client) sendErr(err error) {
-	_, errW := c.conn.Write([]byte(" ERROR: " + err.Error() + "\n"))
+	_, errW := c.conn.Write([]byte(color.New(color.FgRed).Sprint(" ERROR: ") + err.Error() + "\n"))
 	if errW != nil {
 		log.Printf(
 			"connection %s failed to send error: %s", c.conn.RemoteAddr().String(),
