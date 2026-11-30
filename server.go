@@ -85,6 +85,7 @@ func (s *server) getRoomMembers(c *client, room *room) {
 		return
 	} else if len(room.members) == 1 {
 		c.notify("its just you in here, all alone and no one to see")
+		return
 	}
 
 	members := make([]string, 0, len(room.members))
