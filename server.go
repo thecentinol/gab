@@ -128,7 +128,7 @@ func (s *server) joinRoom(c *client, args []string) {
 	c.room = r
 
 	// notify members that there's a new member
-	r.broadcast(c, fmt.Sprintf("%s has joined the room", c.nickname))
+	r.broadcastInfo(c, fmt.Sprintf("%s has joined the room", c.nickname))
 	// welcome new member
 	c.notify(fmt.Sprintf("welcome to %s", r.name))
 }
@@ -149,7 +149,7 @@ func (s *server) sendMsg(c *client, args []string) {
 		return
 	}
 
-	c.room.broadcast(c, c.nickname+": "+strings.Join(args[1:], " "))
+	c.room.broadcastMsg(c, c.nickname+": "+strings.Join(args[1:], " "))
 }
 
 // leaveRoom removes the user from their current room
@@ -166,7 +166,7 @@ func (s *server) leaveRoom(c *client, room *room) {
 	}
 
 	// notify other members that the current member has left the room
-	c.room.broadcast(c, fmt.Sprintf("%s has left the room", c.nickname))
+	c.room.broadcastInfo(c, fmt.Sprintf("%s has left the room", c.nickname))
 }
 
 func (s *server) printHelp(c *client) {
