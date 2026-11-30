@@ -66,7 +66,7 @@ func (s *server) newClient(conn net.Conn) {
 
 func (s *server) getRooms(c *client) {
 	if len(s.rooms) == 0 {
-		c.sendMsg("no rooms available, create one: /join <room_name>")
+		c.notify("no rooms available, create one: /join <room_name>")
 		return
 	}
 
@@ -76,15 +76,15 @@ func (s *server) getRooms(c *client) {
 		rooms = append(rooms, name)
 	}
 
-	c.sendMsg(fmt.Sprintf("available rooms: %s", strings.Join(rooms, ", ")))
+	c.notify(fmt.Sprintf("available rooms: %s", strings.Join(rooms, ", ")))
 }
 
 func (s *server) getRoomMembers(c *client, room *room) {
 	if room == nil {
-		c.sendMsg("no members in this room")
+		c.notify("no members in this room")
 		return
 	} else if len(room.members) == 1 {
-		c.sendMsg("its just you in here, all alone and no one to see")
+		c.notify("its just you in here, all alone and no one to see")
 	}
 
 	members := make([]string, 0, len(room.members))
@@ -93,7 +93,7 @@ func (s *server) getRoomMembers(c *client, room *room) {
 			members = append(members, addr.String())
 		}
 	}
-	c.sendMsg("members:\n" + strings.Join(members, "\n "))
+	c.notify("members:\n" + strings.Join(members, "\n "))
 }
 
 func (s *server) joinRoom(c *client, args []string) {
@@ -105,7 +105,7 @@ func (s *server) joinRoom(c *client, args []string) {
 
 	if c.room != nil {
 		if c.room.name == roomName {
-			c.sendMsg(fmt.Sprintf("you're already in %s", roomName))
+			c.notify(fmt.Sprintf("you're already in %s", roomName))
 			return
 		}
 		s.leaveRoom(c, c.room)
@@ -130,7 +130,7 @@ func (s *server) joinRoom(c *client, args []string) {
 	// notify members that there's a new member
 	r.broadcast(c, fmt.Sprintf("%s has joined the room", c.nickname))
 	// welcome new member
-	c.sendMsg(fmt.Sprintf("welcome to %s", r.name))
+	c.notify(fmt.Sprintf("welcome to %s", r.name))
 }
 
 func (s *server) setNickname(c *client, args []string) {
@@ -140,12 +140,12 @@ func (s *server) setNickname(c *client, args []string) {
 	}
 
 	c.nickname = args[1]
-	c.sendMsg(fmt.Sprintf("nickname set to: %s", c.nickname))
+	c.notify(fmt.Sprintf("nickname set to: %s", c.nickname))
 }
 
 func (s *server) sendMsg(c *client, args []string) {
 	if c.room == nil {
-		c.sendMsg("join a room to send messages: /join <room_name>")
+		c.notify("join a room to send messages: /join <room_name>")
 		return
 	}
 
@@ -187,7 +187,7 @@ func (s *server) printHelp(c *client) {
 		c.sendErr(fmt.Errorf("failed to print help: %s", err.Error()))
 	}
 
-	c.sendMsg(strings.TrimSuffix(builder.String(), "\n"))
+	c.notify(strings.TrimSuffix(builder.String(), "\n"))
 }
 
 func (s *server) quit(c *client) {
