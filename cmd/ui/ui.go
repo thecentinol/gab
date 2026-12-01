@@ -15,6 +15,14 @@ const (
 	focusChat
 )
 
+func (f focus) next() focus {
+	if f == focusInput {
+		return focusChat
+	}
+
+	return focusInput
+}
+
 type model struct {
 	width  int
 	height int
@@ -60,11 +68,13 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.setDimensions(msg.Width, msg.Height)
 	}
 
-	m.viewport, cmd = m.viewport.Update(msg)
-	cmds = append(cmds, cmd)
-
-	m.input, cmd = m.input.Update(msg)
-	cmds = append(cmds, cmd)
+	if m.focus == focusInput {
+		m.input, cmd = m.input.Update(msg)
+		cmds = append(cmds, cmd)
+	} else {
+		m.viewport, cmd = m.viewport.Update(msg)
+		cmds = append(cmds, cmd)
+	}
 
 	return m, tea.Batch(cmds...)
 }
@@ -97,18 +107,28 @@ func (m model) View() tea.View {
 	return view
 }
 
+func (m model) syncFocus() tea.Cmd {
+	if m.focus == focusInput {
+		return m.input.Focus()
+	}
+
+	m.input.Blur()
+	return nil
+}
+
 func (m *model) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
+	var cmd tea.Cmd
+
 	switch {
 	case key.Matches(msg, m.keybinds.switchFocus):
-		// TODO: might need to block keypress handling in input for
-		// handling the tab keypress
-		return nil
+		m.focus = m.focus.next()
+		return m.syncFocus()
 
 	case key.Matches(msg, m.keybinds.quit):
 		return tea.Quit
 	}
 
-	return nil
+	return cmd
 }
 
 func (m *model) setDimensions(width, height int) {
