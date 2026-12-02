@@ -1,12 +1,17 @@
 package main
 
 import (
+	"image/color"
+
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 )
+
+var inputStyle = lipgloss.NewStyle().
+	Border(lipgloss.RoundedBorder())
 
 type focus int
 
@@ -24,6 +29,8 @@ func (f focus) next() focus {
 }
 
 type model struct {
+	client *client
+
 	width  int
 	height int
 
@@ -32,21 +39,27 @@ type model struct {
 
 	viewport viewport.Model
 	input    textinput.Model
+
+	lines []string
 }
 
-func new(keys keybinds) model {
+func newModel(c *client, keys keybinds) model {
 	inpt := textinput.New()
-	inpt.SetVirtualCursor(true)
-	inpt.Focus()
 
 	style := inpt.Styles()
 	style.Cursor.Blink = true
+
 	inpt.SetStyles(style)
+	inpt.Focus()
+
+	vp := viewport.New()
+	vp.SoftWrap = true
 
 	return model{
+		client:   c,
 		focus:    focusInput,
 		keybinds: keys,
-		viewport: viewport.New(),
+		viewport: vp,
 		input:    inpt,
 	}
 }
@@ -66,12 +79,29 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.WindowSizeMsg:
 		m.setDimensions(msg.Width, msg.Height)
+
+	case serverMsg:
+		var line string
+
+		switch msg.kind {
+		case SERVER_MSG_NOTIFICATION:
+			line = msg.text
+		case SERVER_MSG_ERR:
+			line = msg.text
+		case SERVER_MSG_DISCONNECT:
+			line = msg.text
+		default:
+			line = msg.text
+		}
+
+		return m.appendLine(line), nil
 	}
 
-	if m.focus == focusInput {
+	switch m.focus {
+	case focusInput:
 		m.input, cmd = m.input.Update(msg)
 		cmds = append(cmds, cmd)
-	} else {
+	case focusChat:
 		m.viewport, cmd = m.viewport.Update(msg)
 		cmds = append(cmds, cmd)
 	}
@@ -80,28 +110,17 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m model) View() tea.View {
-	var view tea.View
+	var inBorder color.Color = color.White
+	if m.focus == focusInput {
+		inBorder = lipgloss.Magenta
+	}
 
-	input := lipgloss.NewStyle().
-		Border(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Magenta).
-		Width(m.width).
+	input := inputStyle.
+		BorderForeground(inBorder).
 		Render(m.input.View())
 
-	inputH := lipgloss.Height(input)
-
-	vp := lipgloss.NewStyle().
-		Width(m.width).
-		Height(max(0, m.height-inputH)).
-		Render(m.viewport.View())
-
-	content := lipgloss.JoinVertical(
-		lipgloss.Top,
-		vp,
-		input,
-	)
-
-	view.SetContent(content)
+	var view tea.View
+	view.SetContent(lipgloss.JoinVertical(lipgloss.Top, m.viewport.View(), input))
 	view.AltScreen = true
 
 	return view
@@ -120,6 +139,9 @@ func (m *model) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 	var cmd tea.Cmd
 
 	switch {
+	case key.Matches(msg, m.keybinds.sendMsg):
+		m.sendMsg(m.input.Value())
+
 	case key.Matches(msg, m.keybinds.switchFocus):
 		m.focus = m.focus.next()
 		return m.syncFocus()
@@ -133,4 +155,36 @@ func (m *model) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 
 func (m *model) setDimensions(width, height int) {
 	m.width, m.height = width, height
+
+	inFrameW, inFrameH := inputStyle.GetFrameSize()
+
+	inputH := 1 + inFrameH
+
+	m.input.SetWidth(max(width-inFrameW-lipgloss.Width(m.input.Prompt)-1, 1))
+
+	m.viewport.SetWidth(max(width, 1))
+	m.viewport.SetHeight(max(height-inputH, 1))
+}
+
+func (m *model) appendLine(line string) model {
+	atBottom := m.viewport.AtBottom()
+	m.lines = append(m.lines, line)
+	m.viewport.SetContentLines(m.lines)
+
+	if atBottom {
+		m.viewport.GotoBottom()
+	}
+
+	return *m
+}
+
+func (m *model) sendMsg(msg string) {
+	if err := m.client.sendMsg(msg); err != nil {
+		m.input.Reset()
+		m.appendLine(err.Error())
+		return
+	}
+
+	m.input.Reset()
+	m.appendLine(msg)
 }
