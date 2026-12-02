@@ -139,12 +139,18 @@ func (m *model) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 	var cmd tea.Cmd
 
 	switch {
-	case key.Matches(msg, m.keybinds.sendMsg):
+	case key.Matches(msg, m.keybinds.sendMsg) && m.focus == focusInput:
 		m.sendMsg(m.input.Value())
 
 	case key.Matches(msg, m.keybinds.switchFocus):
 		m.focus = m.focus.next()
 		return m.syncFocus()
+
+	case key.Matches(msg, m.keybinds.scrollUp) && m.focus == focusChat:
+		m.viewport.ScrollUp(3)
+
+	case key.Matches(msg, m.keybinds.scrollDown) && m.focus == focusChat:
+		m.viewport.ScrollDown(3)
 
 	case key.Matches(msg, m.keybinds.quit):
 		return tea.Quit
