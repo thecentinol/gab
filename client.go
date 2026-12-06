@@ -66,7 +66,9 @@ func (c *client) readInput() {
 			c.commands <- command{id: CMD_QUIT, client: c, args: args}
 
 		default:
-			c.sendErr(fmt.Errorf("unknown command: %s", cmd))
+			if cmd != "" {
+				c.sendErr(fmt.Errorf("unknown command: %s", cmd))
+			}
 		}
 	}
 }

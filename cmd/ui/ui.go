@@ -2,6 +2,7 @@ package main
 
 import (
 	"image/color"
+	"strings"
 
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/textinput"
@@ -186,6 +187,10 @@ func (m *model) appendLine(line string) model {
 }
 
 func (m *model) sendMsg(msg string) {
+	if strings.TrimSpace(msg) == "" {
+		return
+	}
+
 	if err := m.client.sendMsg(msg); err != nil {
 		m.input.Reset()
 		m.appendLine(err.Error())
