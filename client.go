@@ -133,10 +133,18 @@ func (c *client) notify(text string) {
 	}
 }
 
-func (c *client) sendErr(err error) {
-	c.writeFrame(protocol.Message{Kind: protocol.KindErr, Text: err.Error()})
-}
-
 func (c *client) sendMsg(from, text string) {
 	c.writeFrame(protocol.Message{Kind: protocol.KindMsg, From: from, Text: text})
+}
+
+func (c *client) sendState() {
+	room := ""
+	if c.room != nil {
+		room = c.room.name
+	}
+	c.writeFrame(protocol.Message{Kind: protocol.KindState, Nick: c.nickname, Room: room})
+}
+
+func (c *client) sendErr(err error) {
+	c.writeFrame(protocol.Message{Kind: protocol.KindErr, Text: err.Error()})
 }

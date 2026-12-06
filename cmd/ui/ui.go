@@ -89,6 +89,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		var line string
 
 		switch msg.kind {
+		case SERVER_MSG_STATE:
+			m.client.nickname, m.client.room = msg.nick, msg.room
+			return m, nil
 		case SERVER_MSG_NOTIFICATION:
 			line = msg.text
 		case SERVER_MSG_ERR:
@@ -200,7 +203,21 @@ func (m model) helpView() string {
 	render.Styles.ShortSeparator = lipgloss.NewStyle().
 		Foreground(lipgloss.White)
 
-	return render.ShortHelpView(help)
+	keys := render.ShortHelpView(help)
+	nickVal := lipgloss.NewStyle().
+		Foreground(lipgloss.Magenta).
+		Render(m.client.nickname)
+	roomVal := lipgloss.NewStyle().
+		Foreground(lipgloss.Magenta).
+		Render(m.client.room)
+
+	nick := "nick: " + nickVal
+	room := "room: " + roomVal
+
+	if m.client.room == "" {
+		return strings.Join([]string{nick, keys}, " ")
+	}
+	return strings.Join([]string{room, nick, keys}, " ")
 }
 
 func (m *model) appendLine(line string) model {

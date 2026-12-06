@@ -63,6 +63,7 @@ func (s *server) newClient(conn net.Conn) {
 	s.clients[c] = struct{}{}
 	s.mu.Unlock()
 
+	c.sendState()
 	c.readInput()
 }
 
@@ -134,6 +135,7 @@ func (s *server) joinRoom(c *client, args []string) {
 	r.broadcastInfo(c, fmt.Sprintf("%s has joined the room", c.nickname))
 	// welcome new member
 	c.notify(fmt.Sprintf("welcome to %s", r.name))
+	c.sendState()
 }
 
 func (s *server) setNickname(c *client, args []string) {
@@ -144,6 +146,7 @@ func (s *server) setNickname(c *client, args []string) {
 
 	c.nickname = args[1]
 	c.notify(fmt.Sprintf("nickname set to: %s", c.nickname))
+	c.sendState()
 }
 
 func (s *server) sendMsg(c *client, args []string) {
@@ -162,6 +165,8 @@ func (s *server) leaveRoom(c *client, room *room) {
 	}
 
 	delete(room.members, c.conn.RemoteAddr())
+	c.room = nil
+	c.sendState()
 
 	if len(room.members) == 0 {
 		delete(s.rooms, room.name)
@@ -169,7 +174,7 @@ func (s *server) leaveRoom(c *client, room *room) {
 	}
 
 	// notify other members that the current member has left the room
-	c.room.broadcastInfo(c, fmt.Sprintf("%s has left the room", c.nickname))
+	room.broadcastInfo(c, fmt.Sprintf("%s has left the room", c.nickname))
 }
 
 func (s *server) printHelp(c *client) {

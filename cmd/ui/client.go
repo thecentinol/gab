@@ -16,17 +16,22 @@ type serverMsgKind int
 const (
 	SERVER_MSG_NOTIFICATION serverMsgKind = iota
 	SERVER_MSG_BROADCAST
+	SERVER_MSG_STATE
 	SERVER_MSG_ERR
 	SERVER_MSG_DISCONNECT
 )
 
 type serverMsg struct {
 	kind serverMsgKind
+	nick string
+	room string
 	text string
 }
 
 type client struct {
-	conn net.Conn
+	conn     net.Conn
+	nickname string
+	room     string
 }
 
 func connect(addr string) (*client, error) {
@@ -62,6 +67,8 @@ func parseLine(line string) serverMsg {
 	msg := protocol.Decode(line)
 
 	switch msg.Kind {
+	case protocol.KindState:
+		return serverMsg{kind: SERVER_MSG_STATE, nick: msg.Nick, room: msg.Room}
 	case protocol.KindErr:
 		return serverMsg{kind: SERVER_MSG_ERR, text: msg.Text}
 	case protocol.KindNotice:

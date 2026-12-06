@@ -14,6 +14,7 @@ type Kind string
 const (
 	KindNotice Kind = "NOTICE" // system information for one client
 	KindMsg    Kind = "MSG"    // chat message, includes the sender
+	KindState  Kind = "STATE"  // the nickname and room for one client
 	KindErr    Kind = "ERR"    // user or command error
 	KindQuit   Kind = "QUIT"   // connection is ending
 )
@@ -23,12 +24,17 @@ const fieldSep = "\t"
 type Message struct {
 	Kind Kind
 	From string // KindMsg only
+	Nick string // KindState only
+	Room string // KindState only
 	Text string
 }
 
 func (m Message) Encode() string {
-	if m.Kind == KindMsg {
-		return string(m.Kind) + fieldSep + sanitize(m.From) + fieldSep + sanitize(m.Text)
+	switch m.Kind {
+	case KindMsg:
+		return string(KindMsg) + fieldSep + sanitize(m.From) + fieldSep + sanitize(m.Text)
+	case KindState:
+		return string(KindState) + fieldSep + sanitize(m.Nick) + fieldSep + sanitize(m.Room)
 	}
 
 	return string(m.Kind) + fieldSep + sanitize(m.Text)
@@ -46,9 +52,15 @@ func Decode(line string) Message {
 	}
 
 	msg := Message{Kind: Kind(kind), Text: rest}
-	if msg.Kind == KindMsg {
+
+	switch msg.Kind {
+	case KindMsg:
 		if from, text, ok := strings.Cut(rest, fieldSep); ok {
 			msg.From, msg.Text = from, text
+		}
+	case KindState:
+		if nick, room, ok := strings.Cut(rest, fieldSep); ok {
+			msg.Nick, msg.Room = nick, room
 		}
 	}
 
