@@ -7,6 +7,8 @@ import (
 	"strings"
 	"sync"
 	"text/tabwriter"
+
+	"gab/internal/protocol"
 )
 
 type server struct {
@@ -150,7 +152,7 @@ func (s *server) sendMsg(c *client, args []string) {
 		return
 	}
 
-	c.room.broadcastMsg(c, c.nickname+": "+strings.Join(args[1:], " "))
+	c.room.broadcastMsg(c, c.nickname, strings.Join(args[1:], " "))
 }
 
 // leaveRoom removes the user from their current room
@@ -207,6 +209,8 @@ func (s *server) quit(c *client) {
 		s.leaveRoom(c, c.room)
 	}
 
+	c.writeFrame(protocol.Message{Kind: protocol.KindQuit, Text: "connection closed"})
+
 	if err := c.conn.Close(); err != nil {
 		c.sendErr(fmt.Errorf("failed to close connection: %s", err.Error()))
 	}
@@ -215,7 +219,7 @@ func (s *server) quit(c *client) {
 func (s *server) shutdown() {
 	s.mu.Lock()
 	for c := range s.clients {
-		c.sendMsg("server shutting down...")
+		c.notify("server shutting down...")
 		s.quit(c)
 	}
 	s.mu.Unlock()

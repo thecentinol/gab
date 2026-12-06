@@ -17,10 +17,10 @@ func (r *room) broadcastInfo(sender *client, msg string) {
 	}
 }
 
-func (r *room) broadcastMsg(sender *client, msg string) {
+func (r *room) broadcastMsg(sender *client, from, text string) {
 	for addr, m := range r.members {
 		if addr != sender.conn.RemoteAddr() {
-			m.sendMsg(msg)
+			m.sendMsg(from, text)
 		}
 	}
 }

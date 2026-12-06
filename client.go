@@ -9,7 +9,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/fatih/color"
+	"gab/internal/protocol"
 )
 
 type client struct {
@@ -118,33 +118,25 @@ func readInputLimited(r *bufio.Reader) (string, []string, error) {
 	}
 }
 
-func (c *client) notify(text string) {
-	_, err := c.conn.Write([]byte("  " + text + "\n"))
-	if err != nil && !errors.Is(err, syscall.EPIPE) {
+func (c *client) writeFrame(m protocol.Message) {
+	if _, err := c.conn.Write([]byte(m.Encode() + "\n")); err != nil && !errors.Is(err, syscall.EPIPE) {
 		log.Printf(
-			"failed to send notification to connection %s: %s",
-			c.conn.RemoteAddr().String(), err.Error(),
+			"connection %s failed to send %s: %s",
+			c.conn.RemoteAddr().String(), m.Kind, err.Error(),
 		)
+	}
+}
+
+func (c *client) notify(text string) {
+	for _, line := range strings.Split(text, "\n") {
+		c.writeFrame(protocol.Message{Kind: protocol.KindNotice, Text: line})
 	}
 }
 
 func (c *client) sendErr(err error) {
-	_, errW := c.conn.Write([]byte(color.New(color.FgRed).Sprint(" ERROR: ") + err.Error() + "\n"))
-	if errW != nil {
-		log.Printf(
-			"connection %s failed to send error: %s", c.conn.RemoteAddr().String(),
-			errW.Error(),
-		)
-	}
+	c.writeFrame(protocol.Message{Kind: protocol.KindErr, Text: err.Error()})
 }
 
-func (c *client) sendMsg(msg string) {
-	_, err := c.conn.Write([]byte("> " + msg + "\n"))
-	if err != nil &&
-		!errors.Is(err, syscall.EPIPE) {
-		log.Printf(
-			"connection %s failed to send message: %s", c.conn.RemoteAddr().String(),
-			err.Error(),
-		)
-	}
+func (c *client) sendMsg(from, text string) {
+	c.writeFrame(protocol.Message{Kind: protocol.KindMsg, From: from, Text: text})
 }

@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"strings"
 	"syscall"
 
 	tea "charm.land/bubbletea/v2"
+	"gab/internal/protocol"
 )
 
 type serverMsgKind int
@@ -59,13 +59,19 @@ func (c *client) listen(p *tea.Program) {
 }
 
 func parseLine(line string) serverMsg {
-	switch {
-	case strings.HasPrefix(line, "ERROR: "):
-		return serverMsg{kind: SERVER_MSG_ERR, text: line}
-	case strings.HasPrefix(line, "  "):
-		return serverMsg{kind: SERVER_MSG_NOTIFICATION, text: line}
+	msg := protocol.Decode(line)
+
+	switch msg.Kind {
+	case protocol.KindErr:
+		return serverMsg{kind: SERVER_MSG_ERR, text: msg.Text}
+	case protocol.KindNotice:
+		return serverMsg{kind: SERVER_MSG_NOTIFICATION, text: msg.Text}
+	case protocol.KindQuit:
+		return serverMsg{kind: SERVER_MSG_DISCONNECT, text: msg.Text}
+	case protocol.KindMsg:
+		return serverMsg{kind: SERVER_MSG_BROADCAST, text: msg.From + ": " + msg.Text}
 	default:
-		return serverMsg{kind: SERVER_MSG_BROADCAST, text: line}
+		return serverMsg{kind: SERVER_MSG_BROADCAST, text: msg.Text}
 	}
 }
 
