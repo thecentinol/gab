@@ -90,7 +90,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case SERVER_MSG_ERR:
 			line = msg.text
 		case SERVER_MSG_DISCONNECT:
-			line = msg.text
+			return m.appendLine(msg.text), tea.Quit
 		default:
 			line = msg.text
 		}

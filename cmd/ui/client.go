@@ -51,7 +51,11 @@ func (c *client) listen(p *tea.Program) {
 		p.Send(parseLine(sc.Text()))
 	}
 
-	p.Send(serverMsg{kind: SERVER_MSG_DISCONNECT, text: sc.Err().Error()})
+	err := sc.Err()
+	if err == nil {
+		err = errors.New("disconnected")
+	}
+	p.Send(serverMsg{kind: SERVER_MSG_DISCONNECT, text: err.Error()})
 }
 
 func parseLine(line string) serverMsg {
