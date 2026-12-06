@@ -45,6 +45,7 @@ type model struct {
 
 func newModel(c *client, keys keybinds) model {
 	inpt := textinput.New()
+	inpt.Placeholder = "/ for commands, Enter to send"
 
 	style := inpt.Styles()
 	style.Cursor.Blink = true
