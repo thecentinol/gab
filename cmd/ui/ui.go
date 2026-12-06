@@ -4,6 +4,7 @@ import (
 	"image/color"
 	"strings"
 
+	"charm.land/bubbles/v2/help"
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbles/v2/viewport"
@@ -37,6 +38,7 @@ type model struct {
 
 	focus    focus
 	keybinds keybinds
+	help     help.Model
 
 	viewport viewport.Model
 	input    textinput.Model
@@ -61,6 +63,7 @@ func newModel(c *client, keys keybinds) model {
 		client:   c,
 		focus:    focusInput,
 		keybinds: keys,
+		help:     help.New(),
 		viewport: vp,
 		input:    inpt,
 	}
@@ -122,7 +125,7 @@ func (m model) View() tea.View {
 		Render(m.input.View())
 
 	var view tea.View
-	view.SetContent(lipgloss.JoinVertical(lipgloss.Top, m.viewport.View(), input))
+	view.SetContent(lipgloss.JoinVertical(lipgloss.Top, m.viewport.View(), input, m.helpView()))
 	view.AltScreen = true
 
 	return view
@@ -171,7 +174,33 @@ func (m *model) setDimensions(width, height int) {
 	m.input.SetWidth(max(width-inFrameW-lipgloss.Width(m.input.Prompt)-1, 1))
 
 	m.viewport.SetWidth(max(width, 1))
-	m.viewport.SetHeight(max(height-inputH, 1))
+	m.viewport.SetHeight(max(height-inputH-1, 1)) // the extra -1 is for the helpView()
+}
+
+func (m model) helpView() string {
+	var help []key.Binding
+	render := m.help
+
+	help = append(
+		help,
+		m.keybinds.switchFocus,
+		key.NewBinding(
+			key.WithKeys(""),
+			key.WithHelp("/help", "all commands"),
+		),
+		m.keybinds.quit,
+	)
+
+	render.Styles.ShortKey = lipgloss.NewStyle().
+		Foreground(lipgloss.White)
+
+	render.Styles.ShortDesc = lipgloss.NewStyle().
+		Foreground(lipgloss.Magenta)
+
+	render.Styles.ShortSeparator = lipgloss.NewStyle().
+		Foreground(lipgloss.White)
+
+	return render.ShortHelpView(help)
 }
 
 func (m *model) appendLine(line string) model {
