@@ -81,3 +81,24 @@ func sanitize(s string) string {
 		}
 	}, s)
 }
+
+// ParseInput applies the same rules the server uses: trim surrounding
+// whitespace, split the command from the first ASCII space, then split the
+// remainder on single spaces. It reports false for blank input.
+//
+// Tabs are not separators, matching the server.
+func ParseInput(input string) (string, []string, bool) {
+	line := strings.TrimSpace(input)
+	if line == "" {
+		return "", nil, false
+	}
+	cmd, rest, _ := strings.Cut(line, " ")
+
+	args := []string{cmd}
+
+	if rest != "" {
+		args = append(args, strings.Split(rest, " ")...)
+	}
+
+	return cmd, args, true
+}

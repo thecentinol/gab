@@ -1,6 +1,9 @@
 package protocol
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 func TestEncodeDecodeRoundTrip(t *testing.T) {
 	tests := []Message{
@@ -36,5 +39,49 @@ func TestDecodePlainLine(t *testing.T) {
 
 	if got.Kind != "" || got.Text != "just some text" {
 		t.Errorf("got %+v, want empty kind with text preserved", got)
+	}
+}
+
+func TestParseInput(t *testing.T) {
+	tests := []struct {
+		name     string
+		input    string
+		wantCmd  string
+		wantArgs []string
+		wantBool bool
+	}{
+		{name: "empty input", input: ""},
+		{name: "empty input with newline", input: "\n"},
+		{name: "just spaces", input: "      "},
+		{
+			name:     "valid cmd, no args",
+			input:    "/help\n",
+			wantCmd:  "/help",
+			wantArgs: []string{"/help"},
+			wantBool: true,
+		},
+		{
+			name:     "valid cmd with args",
+			input:    "/msg hello world\n",
+			wantCmd:  "/msg",
+			wantArgs: []string{"/msg", "hello", "world"},
+			wantBool: true,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			cmd, args, ok := ParseInput(tc.input)
+
+			if cmd != tc.wantCmd {
+				t.Fatalf("got cmd=%s, want %s", cmd, tc.wantCmd)
+			}
+			if !reflect.DeepEqual(args, tc.wantArgs) {
+				t.Fatalf("got args=%v, want %v", args, tc.wantArgs)
+			}
+			if ok != tc.wantBool {
+				t.Fatalf("TestParseInput bool: got %v, want %v", ok, tc.wantBool)
+			}
+		})
 	}
 }

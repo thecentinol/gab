@@ -9,6 +9,17 @@ import (
 	"testing"
 )
 
+func TestReadInputLimitedEmptyInput(t *testing.T) {
+	cmd, args, err := readInputLimited(bufio.NewReader(strings.NewReader("\n")))
+	if err != nil {
+		t.Fatalf("empty line: unexpected error %v", err)
+	}
+
+	if cmd != "" || args != nil {
+		t.Fatalf("empty line: got cmd %q args %v, want zero values", cmd, args)
+	}
+}
+
 func TestReadInputLimited(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -38,12 +49,6 @@ func TestReadInputLimited(t *testing.T) {
 			name:    "exceeds limit by one",
 			input:   "/msg " + strings.Repeat("a", maxArgsLen+1) + "\n",
 			wantErr: errLineTooLong,
-		},
-		{
-			name:     "empty line",
-			input:    "\n",
-			wantArgs: []string{""},
-			wantErr:  nil,
 		},
 		{
 			name:    "missing trailing new line",

@@ -105,15 +105,10 @@ func readInputLimited(r *bufio.Reader) (string, []string, error) {
 			return "", nil, errLineTooLong
 		}
 
-		line := strings.TrimSpace(buf.String())
-		cmd, rest, _ := strings.Cut(line, " ")
-
-		args := []string{cmd}
-
-		if rest != "" {
-			args = append(args, strings.Split(rest, " ")...)
+		cmd, args, ok := protocol.ParseInput(buf.String())
+		if !ok {
+			return "", nil, nil // empty input is fine
 		}
-
 		return cmd, args, nil
 	}
 }
