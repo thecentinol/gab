@@ -45,7 +45,8 @@ type model struct {
 	viewport viewport.Model
 	input    textinput.Model
 
-	lines []string
+	lines   []string
+	history history
 }
 
 func newModel(c *client, keys keybinds) model {
@@ -152,6 +153,20 @@ func (m *model) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 	case key.Matches(msg, m.keybinds.sendMsg) && m.focus == focusInput:
 		m.sendMsg(m.input.Value())
 
+	case key.Matches(msg, m.keybinds.historyPrev) && m.focus == focusInput:
+		input, ok := m.history.prev(m.input.Value())
+		if ok {
+			m.input.SetValue(input)
+			m.input.CursorEnd()
+		}
+
+	case key.Matches(msg, m.keybinds.historyNext) && m.focus == focusInput:
+		input, ok := m.history.next()
+		if ok {
+			m.input.SetValue(input)
+			m.input.CursorEnd()
+		}
+
 	case key.Matches(msg, m.keybinds.switchFocus):
 		m.focus = m.focus.next()
 		return m.syncFocus()
@@ -242,11 +257,11 @@ func (m *model) sendMsg(msg string) {
 	}
 
 	if err := m.client.sendMsg(msg); err != nil {
-		m.input.Reset()
 		m.appendLine(err.Error())
 		return
 	}
 
+	m.history.push(m.input.Value())
 	m.input.Reset()
 	switch cmd {
 	case "/msg":

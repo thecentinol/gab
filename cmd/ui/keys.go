@@ -5,6 +5,8 @@ import "charm.land/bubbles/v2/key"
 type keybinds struct {
 	switchFocus,
 	sendMsg,
+	historyPrev,
+	historyNext,
 	scrollUp,
 	scrollDown,
 	quit key.Binding
@@ -19,6 +21,14 @@ var defaultKeybinds = keybinds{
 	sendMsg: key.NewBinding(
 		key.WithKeys("enter"),
 		key.WithHelp("enter", "send"),
+	),
+
+	historyPrev: key.NewBinding(
+		key.WithKeys("up"),
+	),
+
+	historyNext: key.NewBinding(
+		key.WithKeys("down"),
 	),
 
 	scrollUp: key.NewBinding(
