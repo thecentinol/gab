@@ -4,6 +4,8 @@ import (
 	"image/color"
 	"strings"
 
+	"gab/internal/protocol"
+
 	"charm.land/bubbles/v2/help"
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/textinput"
@@ -233,7 +235,9 @@ func (m *model) appendLine(line string) model {
 }
 
 func (m *model) sendMsg(msg string) {
-	if strings.TrimSpace(msg) == "" {
+	cmd, args, ok := protocol.ParseInput(msg)
+	if !ok {
+		// no need to display error for nil inputs, just ignore
 		return
 	}
 
@@ -244,5 +248,14 @@ func (m *model) sendMsg(msg string) {
 	}
 
 	m.input.Reset()
-	m.appendLine(msg)
+	switch cmd {
+	case "/msg":
+		if m.client.room != "" {
+			m.appendLine("you: " + strings.Join(args[1:], " "))
+		}
+	case "/leave":
+		if m.client.room != "" {
+			m.appendLine("you left " + m.client.room)
+		}
+	}
 }
