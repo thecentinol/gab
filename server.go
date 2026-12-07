@@ -8,7 +8,7 @@ import (
 	"sync"
 	"text/tabwriter"
 
-	"gab/internal/protocol"
+	"github.com/thecentinol/gab/internal/protocol"
 )
 
 type server struct {

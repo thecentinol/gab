@@ -4,7 +4,7 @@ import (
 	"image/color"
 	"strings"
 
-	"gab/internal/protocol"
+	"github.com/thecentinol/gab/internal/protocol"
 
 	"charm.land/bubbles/v2/help"
 	"charm.land/bubbles/v2/key"
@@ -198,7 +198,7 @@ func (m *model) setDimensions(width, height int) {
 }
 
 func (m model) helpView() string {
-	var help []key.Binding
+	help := make([]key.Binding, 0, 3)
 	render := m.help
 
 	help = append(

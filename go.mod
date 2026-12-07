@@ -1,4 +1,4 @@
-module gab
+module github.com/thecentinol/gab
 
 go 1.27.4
 

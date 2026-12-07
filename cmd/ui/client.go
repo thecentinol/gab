@@ -8,7 +8,7 @@ import (
 	"syscall"
 
 	tea "charm.land/bubbletea/v2"
-	"gab/internal/protocol"
+	"github.com/thecentinol/gab/internal/protocol"
 )
 
 type serverMsgKind int

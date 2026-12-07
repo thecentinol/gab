@@ -9,7 +9,7 @@ import (
 	"strings"
 	"syscall"
 
-	"gab/internal/protocol"
+	"github.com/thecentinol/gab/internal/protocol"
 )
 
 type client struct {
