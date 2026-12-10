@@ -40,6 +40,8 @@ func (s *server) run() {
 			s.setNickname(cmd.client, cmd.args)
 		case CMD_MSG:
 			s.sendMsg(cmd.client, cmd.args)
+		case CMD_DM:
+			s.sendDM(cmd.client, cmd.args)
 		case CMD_LEAVE:
 			s.leaveRoom(cmd.client, cmd.client.room)
 		case CMD_HELP:
@@ -156,6 +158,20 @@ func (s *server) sendMsg(c *client, args []string) {
 	}
 
 	c.room.broadcastMsg(c, c.nickname, strings.Join(args[1:], " "))
+}
+
+func (s *server) sendDM(c *client, args []string) {
+	if c.room == nil {
+		c.notify("join a room to send DM's: /join <room_name>")
+		return
+	}
+
+	if len(args) < 3 {
+		c.notify("incorrect usage: /dm <nickname/address> <message>")
+		return
+	}
+
+	c.room.sendDM(c, c.nickname, args[1], strings.Join(args[2:], " "))
 }
 
 // leaveRoom removes the user from their current room

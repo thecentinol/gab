@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"net"
 )
 
@@ -23,4 +24,15 @@ func (r *room) broadcastMsg(sender *client, from, text string) {
 			m.sendMsg(from, text)
 		}
 	}
+}
+
+func (r *room) sendDM(sender *client, from, to, text string) {
+	for addr, m := range r.members {
+		if addr.String() == to || m.nickname == to {
+			m.sendDM(from, text)
+			return
+		}
+	}
+
+	sender.notify(fmt.Sprintf("couldn't find %s", to))
 }

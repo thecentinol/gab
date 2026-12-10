@@ -56,6 +56,9 @@ func (c *client) readInput() {
 		case "/msg":
 			c.commands <- command{id: CMD_MSG, client: c, args: args}
 
+		case "/dm":
+			c.commands <- command{id: CMD_DM, client: c, args: args}
+
 		case "/leave":
 			c.commands <- command{id: CMD_LEAVE, client: c, args: args}
 
@@ -130,6 +133,10 @@ func (c *client) notify(text string) {
 
 func (c *client) sendMsg(from, text string) {
 	c.writeFrame(protocol.Message{Kind: protocol.KindMsg, From: from, Text: text})
+}
+
+func (c *client) sendDM(from, text string) {
+	c.writeFrame(protocol.Message{Kind: protocol.KindDM, From: from, Text: text})
 }
 
 func (c *client) sendState() {
