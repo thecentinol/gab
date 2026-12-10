@@ -16,6 +16,7 @@ type serverMsgKind int
 const (
 	SERVER_MSG_NOTIFICATION serverMsgKind = iota
 	SERVER_MSG_BROADCAST
+	SERVER_MSG_DM
 	SERVER_MSG_STATE
 	SERVER_MSG_ERR
 	SERVER_MSG_DISCONNECT
@@ -77,6 +78,8 @@ func parseLine(line string) serverMsg {
 		return serverMsg{kind: SERVER_MSG_DISCONNECT, text: msg.Text}
 	case protocol.KindMsg:
 		return serverMsg{kind: SERVER_MSG_BROADCAST, text: msg.From + ": " + msg.Text}
+	case protocol.KindDM:
+		return serverMsg{kind: SERVER_MSG_DM, text: msg.From + " [dm]: " + msg.Text}
 	default:
 		return serverMsg{kind: SERVER_MSG_BROADCAST, text: msg.Text}
 	}

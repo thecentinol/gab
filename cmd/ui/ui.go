@@ -268,6 +268,10 @@ func (m *model) sendMsg(msg string) {
 		if m.client.room != "" {
 			m.appendLine("you: " + strings.Join(args[1:], " "))
 		}
+	case "/dm":
+		if m.client.room != "" {
+			m.appendLine("you [dm]: " + strings.Join(args[2:], " "))
+		}
 	case "/leave":
 		if m.client.room != "" {
 			m.appendLine("you left " + m.client.room)
