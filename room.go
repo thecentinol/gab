@@ -27,12 +27,30 @@ func (r *room) broadcastMsg(sender *client, from, text string) {
 }
 
 func (r *room) sendDM(sender *client, from, to, text string) {
+	duplicateCnt := 0
+	var receiver *client
+
 	for addr, m := range r.members {
-		if addr.String() == to || m.nickname == to {
-			m.sendDM(from, text)
-			return
+		if m.nickname == to {
+			duplicateCnt++
+			if receiver == nil {
+				receiver = m
+			}
+		} else if addr.String() == to && receiver == nil {
+			receiver = m
 		}
 	}
 
-	sender.notify(fmt.Sprintf("couldn't find %s", to))
+	if duplicateCnt == 0 {
+		sender.notify(fmt.Sprintf("couldn't find %s", to))
+		return
+	} else if duplicateCnt > 1 {
+		sender.sendErr(fmt.Errorf("found multiple %s's, please use address", to))
+		return
+	}
+
+	if receiver != nil {
+		receiver.sendDM(from, text)
+		return
+	}
 }
