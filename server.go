@@ -96,10 +96,10 @@ func (s *server) getRoomMembers(c *client, room *room) {
 	members := make([]string, 0, len(room.members))
 	for addr, member := range room.members {
 		if member.conn != c.conn {
-			members = append(members, addr.String())
+			members = append(members, strings.Join([]string{addr.String(), member.nickname}, " "))
 		}
 	}
-	c.notify("members:\n" + strings.Join(members, "\n "))
+	c.notify("members:\n" + strings.Join(members, "\n"))
 }
 
 func (s *server) joinRoom(c *client, args []string) {
