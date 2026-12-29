@@ -203,6 +203,7 @@ func (s *server) printHelp(c *client) {
 	fmt.Fprintf(tw, "%s\t%s\n", "/join <room_name>", "join a room, or create one if it doesnt exist")
 	fmt.Fprintf(tw, "%s\t%s\n", "/nickname <nickname>", "set your nickname")
 	fmt.Fprintf(tw, "%s\t%s\n", "/msg <message>", "send a msg")
+	fmt.Fprintf(tw, "%s\t%s\n", "/dm <nickname/address> <message>", "send a direct message")
 	fmt.Fprintf(tw, "%s\t%s\n", "/leave", "leave the room")
 	fmt.Fprintf(tw, "%s\t%s\n", "/help", "print this text")
 	fmt.Fprintf(tw, "%s\t%s\n", "/quit", "take a guess what this is for")
