@@ -37,6 +37,7 @@ func (r *room) sendDM(sender *client, from, to, text string) {
 				receiver = m
 			}
 		} else if addr.String() == to && receiver == nil {
+			duplicateCnt++
 			receiver = m
 		}
 	}
