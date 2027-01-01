@@ -2,6 +2,9 @@
 
 A lightweight TCP chat server with a terminal UI (TUI) client, written in Go.
 
+## demo
+https://github.com/user-attachments/assets/67a542e6-44cf-40eb-b02e-8374a9b32c77
+
 `gab` consists of two binaries:
 
 - **Server** — a TCP chat server. Clients connect, pick a nickname (optional),
@@ -17,7 +20,6 @@ TCP and Go networking.
 
 - Go 1.27.4 or newer (see `go.mod`)
 - `make` (optional, for the convenience targets below)
-- `golangci-lint` and `gofumpt` (only for `make lint` / `make fmt-*`)
 
 ## Quick start
 
